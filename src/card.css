@@ -1,0 +1,31 @@
+/* The invitation card's typography, shared by the printable card (.print, fixed 5x7in) and the website hero (.web) */
+.icard{position:relative;overflow:hidden;color:#6b4434;text-align:center;font-feature-settings:"lnum" 1;--cap:10.6px;--name:52px;--big:40px;--small:13px;--close:19px;--g:54px}
+.icard p,.icard h1,.icard span,.icard b{font-feature-settings:"lnum" 1}
+.icard .iart{position:absolute;left:0;top:0;width:100%;height:100%;display:block;overflow:visible}
+.icard .iart.top{z-index:2;pointer-events:none}
+.itext{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:center}
+.iganesha{display:block;width:var(--g);height:var(--g);overflow:visible}
+.iinvoc{margin:2px 0 8px;font:400 calc(var(--small) * 1.02)/1.4 Amita,"Cormorant Garamond",serif;color:#a8792f}
+.icaps{margin:0;font:600 var(--cap)/1.6 "Cormorant Garamond",Georgia,serif;color:#6b4434}
+.icaps,.ivh,.ivenue,.irow span{letter-spacing:.17em;text-transform:uppercase}
+.iorn,.iand,.ivh{display:flex;align-items:center;justify-content:center;gap:9px;color:#a8792f}
+.iorn{margin:7px 0 1px;font-size:11px;line-height:1}
+.iorn i,.iand i,.ivh i{display:block;width:46px;height:1px;background:linear-gradient(90deg,rgba(168,121,47,0),#a8792f 40%,#a8792f 60%,rgba(168,121,47,0))}
+.iname{margin:0;font:400 var(--name)/1.16 "Great Vibes","Pinyon Script",cursive;color:#7b1d3a;white-space:nowrap}
+.iand{margin:2px 0 4px;font:italic 500 calc(var(--small) * 1.15)/1 "Cormorant Garamond",Georgia,serif;color:#8a6526}
+.idate{margin-top:10px}
+.irow{display:flex;align-items:center;justify-content:center;gap:12px;margin:3px 0 2px}
+.irow span{min-width:5.6em;font:600 calc(var(--cap) * 1.18)/1 "Cormorant Garamond",Georgia,serif;color:#6b4434}
+.irow span:first-child{text-align:right}
+.irow span:last-child{text-align:left}
+.irow i{display:block;width:1px;height:calc(var(--big) * .95);background:linear-gradient(rgba(168,121,47,0),#a8792f 30%,#a8792f 70%,rgba(168,121,47,0))}
+.irow b{font:600 var(--big)/1 "Cormorant Garamond",Georgia,serif;color:#7b1d3a}
+.irow b{font-feature-settings:"lnum" 1}
+.ivh{margin-top:11px;font:600 calc(var(--cap) * .95)/1 "Cormorant Garamond",Georgia,serif;color:#8a6526}
+.ivenue{margin:5px 0 0;font:600 calc(var(--cap) * 1.25)/1.3 "Cormorant Garamond",Georgia,serif;color:#7b1d3a}
+.iarea{margin:0;font:500 var(--small)/1.35 "Cormorant Garamond",Georgia,serif;color:#6b4434}
+.iclose{margin:11px 0 0;max-width:15em;font:400 var(--close)/1.15 "Great Vibes","Pinyon Script",cursive;color:#7b1d3a}
+.iheart{margin:4px 0 0;font-size:12px;line-height:1;color:#c65d78}
+.iqr{display:grid;justify-items:center;gap:3px;margin-top:8px}
+.iqr img{display:block;width:58px;height:58px;padding:4px;background:#fff;border:1px solid rgba(168,121,47,.6);border-radius:4px}
+.iqr span{font:600 7.6px/1.2 "Cormorant Garamond",Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:#6b4434}

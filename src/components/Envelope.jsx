@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring } from 'motion/react';
 import { Ganesha, Mandala } from '../lib/symbols.jsx';
+import { cornerGarlands, defs } from '../lib/cardArt.js';
 import { fx } from '../lib/fx.js';
 import { petals } from '../lib/petals.js';
 import { ringBell } from '../lib/sound.js';
@@ -16,6 +17,13 @@ export default function Envelope({ onOpened }) {
   const envRef = useRef(null), sealRef = useRef(null);
   const rx = useMotionValue(0), ry = useMotionValue(0);
   const srx = useSpring(rx, { stiffness: 110, damping: 13 }), sry = useSpring(ry, { stiffness: 110, damping: 13 });
+  const [vp, setVp] = useState(() => ({ W: window.innerWidth, H: window.innerHeight }));
+  useEffect(() => {
+    const r = () => setVp(v => (v.W === window.innerWidth ? v : { W: window.innerWidth, H: window.innerHeight }));
+    window.addEventListener('resize', r);
+    return () => window.removeEventListener('resize', r);
+  }, []);
+  const garland = useMemo(() => defs() + cornerGarlands(vp.W, vp.H, 'live'), [vp.W, vp.H]);
 
   const tilt = e => {
     if (opening || !envRef.current) return;
@@ -42,6 +50,7 @@ export default function Envelope({ onOpened }) {
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.14, filter: 'blur(10px)' }}
       transition={{ duration: .75, ease: [.4, 0, .2, 1] }}>
       <Mandala className="mandala" />
+      <svg className="igarland" viewBox={`0 0 ${vp.W} ${vp.H}`} preserveAspectRatio="xMidYMin slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: garland }} />
       <motion.p className="shubh" lang="hi" initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .15, duration: .6 }}>
         ॥ शुभ सगाई ॥
       </motion.p>

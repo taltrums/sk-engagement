@@ -1,13 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useAnimate, useInView, useMotionValue, useScroll, useSpring, useTransform, useVelocity } from 'motion/react';
-import Toran from './Toran.jsx';
 import Diyas from './Diyas.jsx';
-import Venue from './Venue.jsx';
-import { Ganesha, STAR4 } from '../lib/symbols.jsx';
-import { archPath } from '../lib/arch.js';
+import InviteCard from './InviteCard.jsx';
+import { STAR4 } from '../lib/symbols.jsx';
 import { fx } from '../lib/fx.js';
-import { petals } from '../lib/petals.js';
-import { jingle, ringBell } from '../lib/sound.js';
+import { jingle } from '../lib/sound.js';
 import { LINES, YAY, img } from '../config.js';
 import { useGame } from '../game.js';
 
@@ -63,24 +60,19 @@ function Figure({ who, src, w, h, name, go, delay, bubble, skew, squash, onTap, 
 
 export default function Stage({ go }) {
   const { st, patch, complete } = useGame();
-  const heroRef = useRef(null), stageRef = useRef(null), midRef = useRef(null), archRef = useRef(null), gRef = useRef(null);
+  const stageRef = useRef(null), midRef = useRef(null);
   const figs = useRef({});
   const stRef = useRef(st); stRef.current = st;
   const inView = useInView(stageRef, { amount: .2 });
   const inViewRef = useRef(inView); inViewRef.current = inView;
   const [bub, setBub] = useState({ K: null, S: null });
   const timers = useRef({});
-  const [arch, setArch] = useState(null);
 
   /* the figures squash and lean as you scroll fast */
   const { scrollY } = useScroll();
   const sv = useSpring(useVelocity(scrollY), { stiffness: 240, damping: 22 });
   const skew = useTransform(sv, [-2600, 0, 2600], [10, 0, -10], { clamp: true });
   const squash = useTransform(sv, [-2600, 0, 2600], [1.08, 1, .92], { clamp: true });
-  /* the garland drifts slower than the page */
-  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
-  const toranY = useTransform(scrollYProgress, [0, 1], [0, 160]);
-
   const setRef = useCallback((who, el) => { figs.current[who] = el; }, []);
 
   const say = useCallback((who, text, ms = 2300) => {
@@ -103,20 +95,11 @@ export default function Stage({ go }) {
     const hv = setInterval(() => {
       if (!inViewRef.current || document.hidden || !midRef.current) return;
       const r = midRef.current.getBoundingClientRect();
-      fx.hearts(r.left + r.width / 2, r.bottom - 10, 3);
+      if (r.width) fx.hearts(r.left + r.width / 2, r.top + r.height * .3, 3);
     }, 4200);
     const tm = timers.current;
     return () => { clearTimeout(t0); clearInterval(iv); clearInterval(hv); Object.values(tm).forEach(clearTimeout); };
   }, [go, say]);
-
-  useLayoutEffect(() => {
-    const el = archRef.current;
-    const m = () => setArch(a => (a && a.w === el.clientWidth && a.h === el.clientHeight ? a : { w: el.clientWidth, h: el.clientHeight }));
-    m();
-    const ro = new ResizeObserver(m);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   const wigRect = who => { const im = figs.current[who] && figs.current[who].querySelector('.wig'); return im ? im.getBoundingClientRect() : null; };
 
@@ -147,60 +130,26 @@ export default function Stage({ go }) {
     }
   }, [say, complete]);
 
-  const bless = () => {
-    ringBell(1.5);
-    const r = gRef.current.getBoundingClientRect();
-    fx.sparks(r.left + r.width / 2, r.top + r.height / 2, 44);
-    petals(10, true);
-  };
-
-  const outer = arch ? archPath(1, 1, arch.w - 1, arch.h) : '';
-  const inner = arch ? archPath(8, 11, arch.w - 8, arch.h) : '';
-
   return (
-    <section className="hero" id="top" ref={heroRef} tabIndex={-1} aria-label="The invitation">
-      <motion.div style={{ y: toranY }} className="toranlayer"><Toran go={go} /></motion.div>
-      <div className="crest">
-        <motion.button ref={gRef} type="button" className="gbtn" aria-label="Ganesha. Tap for a blessing" onClick={bless}
-          initial={{ scale: 0, opacity: 0, y: 24 }} animate={go ? { scale: 1, opacity: 1, y: 0 } : undefined}
-          transition={{ type: 'spring', stiffness: 110, damping: 9, delay: .35 }} whileTap={{ scale: .9 }}>
-          <span className="halo" aria-hidden="true" />
-          <Ganesha className="ganesha" />
-        </motion.button>
-        <motion.p className="invoc" lang="hi" initial={{ opacity: 0, y: 8 }} animate={go ? { opacity: 1, y: 0 } : undefined} transition={{ delay: .65, duration: .6 }}>
-          ॥ श्री गणेशाय नमः ॥
-        </motion.p>
-      </div>
-      <div className="stage" ref={stageRef}>
-        <Figure who="K" name="Karan" src={img('karan.webp')} w={345} h={827} go={go} delay={.35} bubble={bub.K} skew={skew} squash={squash}
+    <section className="hero" id="top" tabIndex={-1} aria-label="The invitation">
+      <div className="herogrid" ref={stageRef}>
+        <div className="hcard"><InviteCard go={go} /></div>
+        <Figure who="K" name="Karan" src={img('karan.webp')} w={345} h={827} go={go} delay={.6} bubble={bub.K} skew={skew} squash={squash}
           onTap={onTap} onDragCheck={onDragCheck} setRef={setRef} />
-        <div className="mid" ref={midRef}>
-          <div className="archbox" ref={archRef}>
-            {arch && (
-              <svg className="archline" width={arch.w} height={arch.h} viewBox={`0 0 ${arch.w} ${arch.h}`} aria-hidden="true">
-                <motion.path d={outer} strokeWidth="1" strokeOpacity=".5" initial={{ pathLength: 0 }} animate={go ? { pathLength: 1 } : undefined} transition={{ duration: 1.8, ease: 'easeInOut', delay: .75 }} />
-                <motion.path d={inner} strokeWidth="1.6" initial={{ pathLength: 0 }} animate={go ? { pathLength: 1 } : undefined} transition={{ duration: 1.6, ease: 'easeInOut', delay: .55 }} />
-              </svg>
-            )}
-            <h1 className="names">
-              <motion.span className="nm" initial={{ clipPath: 'inset(-30% 100% -30% -10%)' }} animate={go ? { clipPath: 'inset(-30% -12% -30% -10%)' } : undefined} transition={{ duration: 1, ease: [.65, 0, .35, 1], delay: .85 }}>Sheifali</motion.span>{' '}
-              <motion.i className="amp" initial={{ scale: 0, rotate: -120, opacity: 0 }} animate={go ? { scale: 1, rotate: 0, opacity: 1 } : undefined} transition={{ type: 'spring', stiffness: 200, damping: 11, delay: 1.5 }}>&amp;</motion.i>{' '}
-              <motion.span className="nm" initial={{ clipPath: 'inset(-30% 100% -30% -10%)' }} animate={go ? { clipPath: 'inset(-30% -12% -30% -10%)' } : undefined} transition={{ duration: .8, ease: [.65, 0, .35, 1], delay: 1.6 }}>Karan</motion.span>
-            </h1>
-            <motion.p className="mid-t" initial={{ opacity: 0, y: 12 }} animate={go ? { opacity: 1, y: 0 } : undefined} transition={{ delay: 2, duration: .6 }}>invite you to their engagement on</motion.p>
-            <motion.p className="mid-d" initial={{ opacity: 0, scale: .5 }} animate={go ? { opacity: 1, scale: 1 } : undefined} transition={{ type: 'spring', stiffness: 160, damping: 10, delay: 2.25 }}>
-              <span className="shimmer">12th December</span>
-            </motion.p>
-          </div>
+        <div className="mid" ref={midRef} aria-hidden="true">
+          <motion.svg className="rings" viewBox="0 0 64 48" initial={{ scale: 0, rotate: -40 }} animate={go ? { scale: 1, rotate: 0 } : undefined} transition={{ delay: 1.2, type: 'spring', stiffness: 120, damping: 9 }}>
+            <circle cx="24" cy="29" r="13" fill="none" stroke="url(#brass)" strokeWidth="3.4" />
+            <circle cx="40" cy="29" r="13" fill="none" stroke="url(#brass)" strokeWidth="3.4" />
+            <path d="M36 11l4-5 4 5-4 4.5z" fill="#fff4f8" stroke="#c99643" strokeWidth="1" />
+          </motion.svg>
         </div>
-        <Figure who="S" name="Sheifali" src={img('sheifali.webp')} w={377} h={855} go={go} delay={.5} bubble={bub.S} skew={skew} squash={squash}
+        <Figure who="S" name="Sheifali" src={img('sheifali.webp')} w={377} h={855} go={go} delay={.75} bubble={bub.S} skew={skew} squash={squash}
           onTap={onTap} onDragCheck={onDragCheck} setRef={setRef} />
       </div>
-      <motion.p className="tapme" initial={{ opacity: 0, y: 10 }} animate={go ? { opacity: 1, y: 0 } : undefined} transition={{ delay: 2.6 }}>
-        Tap us to dance, or drag one of us to the other
+      <motion.p className="tapme" initial={{ opacity: 0, y: 10 }} animate={go ? { opacity: 1, y: 0 } : undefined} transition={{ delay: 2.2 }}>
+        Tap Karan and Sheifali to dance, or drag one to the other
       </motion.p>
       <Diyas />
-      <Venue />
     </section>
   );
 }
