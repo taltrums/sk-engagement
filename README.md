@@ -17,7 +17,7 @@ Built with React, Vite and Motion, and deployed on Netlify.
 
 Auspicious symbols: Ganesha with ॥ श्री गणेशाय नमः ॥, ॥ शुभ सगाई ॥, a mangal kalash with swastik, diyas, temple bells, mango-leaf and marigold toran, lotus and Om.
 
-Music: opening the envelope plays the tune from Gal Mitthi Mitthi (`public/music/gal-mitthi-mitthi-tune.wav`, supplied by the hosts): a 2-beat pickup, then 12 bars that loop seamlessly. If the file can't load, a shehnai duo synthesised in the browser plays instead (`src/lib/sound.js`).
+Music: opening the envelope plays Gal Mitthi Mitthi (`public/music/gal-mitthi-mitthi.m4a`, supplied by the hosts) from where the singing starts, on a loop. If the file can't load, a shehnai duo synthesised in the browser plays instead (`src/lib/sound.js`).
 
 ## Editing
 

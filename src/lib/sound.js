@@ -8,7 +8,7 @@ let ac = null, out = null, music = null, sfx = null, drums = null, wet = null, t
 let lead = null, sur = null, timer = 0, on = false;
 let segEvents = null, segStart = 0, segLen = 0, idx = 0, lastF = 0;
 const listeners = new Set();
-const playing = () => on && !!ac && ac.state === 'running';
+const playing = () => on && (mode === 'tune' && tuneEl ? !tuneEl.paused : !!ac && ac.state === 'running');
 const emit = () => listeners.forEach(f => f(playing()));
 
 /* iPhones mute web audio when the ring/silent switch is on. Ask for the "playback" audio session
@@ -284,7 +284,7 @@ function sched() {
 let mode = 'idle', tuneState = 'idle', tuneBytes = null, tuneBuf = null, tuneSrc = null, tuneGain = null, tuneWait = 0;
 
 export function preloadTune() {
-  if (!TUNE || tuneState !== 'idle' || typeof fetch === 'undefined') return;
+  if (!TUNE || TUNE.element || tuneState !== 'idle' || typeof fetch === 'undefined') return;
   tuneState = 'loading';
   fetch(`${import.meta.env.BASE_URL}${TUNE.file}`)
     .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
@@ -319,11 +319,12 @@ let tuneEl = null;
 function playTuneElement() {
   try {
     if (!tuneEl) {
-      tuneEl = new Audio(`${import.meta.env.BASE_URL}${TUNE.file.replace(/\.wav$/, '.m4a')}`);
-      tuneEl.loop = true; tuneEl.setAttribute('playsinline', '');
-      tuneEl.addEventListener('timeupdate', () => { if (tuneEl.currentTime >= TUNE.loopEnd - .05) tuneEl.currentTime = TUNE.loopStart; });
+      tuneEl = new Audio(`${import.meta.env.BASE_URL}${TUNE.element ? TUNE.file : TUNE.file.replace(/\.wav$/, '.m4a')}`);
+      tuneEl.loop = true; tuneEl.preload = 'auto'; tuneEl.setAttribute('playsinline', '');
+      if (TUNE.loopEnd) tuneEl.addEventListener('timeupdate', () => { if (tuneEl.currentTime >= TUNE.loopEnd - .05) tuneEl.currentTime = TUNE.loopStart; });
     }
-    tuneEl.currentTime = 0;
+    try { tuneEl.currentTime = 0; } catch (e) { /* not loaded yet */ }
+    tuneEl.onplaying = emit; tuneEl.onpause = emit;
     const p = tuneEl.play();
     if (p && p.catch) p.catch(() => { tuneState = 'failed'; if (on) beginShehnai(); });
     mode = 'tune'; emit();
@@ -353,6 +354,7 @@ export function startMusic() {
   if (!ensure()) { on = false; emit(); return; }
   if (on) { emit(); return; }
   on = true;
+  if (TUNE && TUNE.element && tuneState !== 'failed') { playTuneElement(); emit(); return; }
   if (TUNE && tuneState !== 'failed') {
     if (tuneBytes) beginTune();
     else {
