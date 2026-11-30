@@ -288,7 +288,7 @@ export function preloadTune() {
   tuneState = 'loading';
   fetch(`${import.meta.env.BASE_URL}${TUNE.file}`)
     .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
-    .then(b => { tuneBytes = b; tuneState = 'ready'; if (on && mode === 'wait') beginTune(); })
+    .then(b => { tuneBytes = b; tuneState = 'ready'; if (on && (mode === 'wait' || mode === 'shehnai')) { if (mode === 'shehnai') quietShehnai(); beginTune(); } })
     .catch(() => { tuneState = 'failed'; if (on && mode === 'wait') beginShehnai(); });
 }
 
@@ -311,7 +311,30 @@ function beginTune() {
     src.buffer = buf; src.loop = true; src.loopStart = TUNE.loopStart; src.loopEnd = TUNE.loopEnd;
     src.connect(tuneGain); src.start(now + .02, 0);
     tuneSrc = src; emit();
-  }).catch(() => { tuneState = 'failed'; if (on && mode === 'tune') beginShehnai(); });
+  }).catch(() => { if (on && mode === 'tune') playTuneElement(); });
+}
+
+/* phones that can't decode the file in web audio play the m4a copy through an <audio> element instead */
+let tuneEl = null;
+function playTuneElement() {
+  try {
+    if (!tuneEl) {
+      tuneEl = new Audio(`${import.meta.env.BASE_URL}${TUNE.file.replace(/\.wav$/, '.m4a')}`);
+      tuneEl.loop = true; tuneEl.setAttribute('playsinline', '');
+      tuneEl.addEventListener('timeupdate', () => { if (tuneEl.currentTime >= TUNE.loopEnd - .05) tuneEl.currentTime = TUNE.loopStart; });
+    }
+    tuneEl.currentTime = 0;
+    const p = tuneEl.play();
+    if (p && p.catch) p.catch(() => { tuneState = 'failed'; if (on) beginShehnai(); });
+    mode = 'tune'; emit();
+  } catch (e) { tuneState = 'failed'; if (on) beginShehnai(); }
+}
+function quietShehnai() {
+  clearInterval(timer);
+  const now = ac.currentTime;
+  music.gain.cancelScheduledValues(now); music.gain.setTargetAtTime(0, now, .2);
+  lead.env.gain.cancelScheduledValues(now); lead.env.gain.setTargetAtTime(0, now + .4, .05);
+  sur.env.gain.cancelScheduledValues(now); sur.env.gain.setTargetAtTime(0, now + .4, .05);
 }
 
 function beginShehnai() {
@@ -335,7 +358,7 @@ export function startMusic() {
     else {
       /* still downloading: wait a little for the tune, then fall back to the shehnai */
       mode = 'wait'; preloadTune();
-      clearTimeout(tuneWait); tuneWait = setTimeout(() => { if (on && mode === 'wait') beginShehnai(); }, 4000);
+      clearTimeout(tuneWait); tuneWait = setTimeout(() => { if (on && mode === 'wait') beginShehnai(); }, 2500);
     }
   } else beginShehnai();
   emit();
@@ -355,6 +378,7 @@ export function stopMusic() {
       try { s2.stop(now + .4); } catch (e) { /* ignore */ }
       tuneSrc = null; tuneGain = null;
     }
+    if (tuneEl) { try { tuneEl.pause(); } catch (e) { /* ignore */ } }
   }
   mode = 'idle';
   if (silentEl) { try { silentEl.pause(); } catch (e) { /* ignore */ } }
@@ -435,5 +459,5 @@ export async function renderOffline(secs = 20) {
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => { if (document.hidden && on) stopMusic(); });
-  setTimeout(preloadTune, 800);
+  preloadTune();
 }
