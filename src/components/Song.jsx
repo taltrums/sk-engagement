@@ -27,7 +27,7 @@ export default function Song() {
           <div ref={wrap} className="ytframe" />
           {!st.ready && <span className="ytwait">Loading the song</span>}
         </motion.div>
-        <p className="songnote">{st.playing ? 'Now playing. Use the music button to pause.' : 'It starts when you open the envelope. If it doesn’t, tap play.'}</p>
+        <p className="songnote">{st.playing ? 'Now playing. The music button pauses it.' : 'Tap play to hear it. The shehnai steps aside while it plays.'}</p>
       </div>
     </section>
   );

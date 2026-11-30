@@ -14,18 +14,17 @@ const emit = () => listeners.forEach(f => f(playing()));
 const isIOS = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 let silentEl = null;
 function silentWav() {
-  const n = 4000, b = new Uint8Array(44 + n), dv = new DataView(b.buffer);
+  const rate = 8000, n = 4000, bytes = n * 2, b = new Uint8Array(44 + bytes), dv = new DataView(b.buffer);
   const w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
-  w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
-  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true);
-  dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true);
-  b.fill(128, 44);
+  w(0, 'RIFF'); dv.setUint32(4, 36 + bytes, true); w(8, 'WAVE'); w(12, 'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true);
+  dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, bytes, true);
   let str = ''; for (let i = 0; i < b.length; i++) str += String.fromCharCode(b[i]);
   return 'data:audio/wav;base64,' + btoa(str);
 }
 function unlockSession() {
   try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* not offered */ }
-  if (isIOS && !(navigator.audioSession)) {
+  if (isIOS) {
     try {
       if (!silentEl) { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); }
       if (silentEl.paused) { const p = silentEl.play(); if (p && p.catch) p.catch(() => {}); }

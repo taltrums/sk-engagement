@@ -5,7 +5,7 @@ const clip = () => SONG.start != null && SONG.end != null && SONG.end > SONG.sta
 
 let api = null, player = null, ready = false, failed = false, state = -1, wanted = false;
 const listeners = new Set();
-const snapshot = () => ({ ready, failed, playing: state === 1 || state === 3 });
+const snapshot = () => ({ ready, failed, playing: state === 1, loading: state === 3 });
 const emit = () => listeners.forEach(f => f(snapshot()));
 
 function loadApi() {
@@ -39,6 +39,8 @@ export function mountSong(el) {
         onReady: () => { ready = true; emit(); if (wanted) player.playVideo(); },
         onStateChange: e => {
           state = e.data;
+          /* a video that started itself muted is no use as music: try to unmute it */
+          if (e.data === 1) { try { if (player.isMuted()) player.unMute(); } catch (x) { /* ignore */ } }
           /* loop just the tune: when the clip ends, jump back to its start */
           if (e.data === 0 && clip() && wanted) { try { player.seekTo(SONG.start, true); player.playVideo(); } catch (x) { /* ignore */ } }
           emit();
