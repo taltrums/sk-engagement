@@ -1,5 +1,7 @@
 /* "Our song": the official YouTube video, played through YouTube's own embedded player */
-export const SONG = { id: 'ZHsKQ_R0ZqI', title: 'Gal Mitthi Mitthi', from: 'Aisha', credit: 'Music by Amit Trivedi, lyrics by Javed Akhtar' };
+/* start and end are in seconds; when both are set, only that stretch of the video plays, on a loop */
+export const SONG = { id: 'ZHsKQ_R0ZqI', title: 'Gal Mitthi Mitthi', from: 'Aisha', credit: 'Music by Amit Trivedi, lyrics by Javed Akhtar', start: null, end: null };
+const clip = () => SONG.start != null && SONG.end != null && SONG.end > SONG.start;
 
 let api = null, player = null, ready = false, failed = false, state = -1, wanted = false;
 const listeners = new Set();
@@ -30,10 +32,17 @@ export function mountSong(el) {
       videoId: SONG.id,
       host: 'https://www.youtube-nocookie.com',
       width: '100%', height: '100%',
-      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, loop: 1, playlist: SONG.id },
+      playerVars: clip()
+        ? { playsinline: 1, rel: 0, modestbranding: 1, start: SONG.start, end: SONG.end }
+        : { playsinline: 1, rel: 0, modestbranding: 1, loop: 1, playlist: SONG.id },
       events: {
         onReady: () => { ready = true; emit(); if (wanted) player.playVideo(); },
-        onStateChange: e => { state = e.data; emit(); },
+        onStateChange: e => {
+          state = e.data;
+          /* loop just the tune: when the clip ends, jump back to its start */
+          if (e.data === 0 && clip() && wanted) { try { player.seekTo(SONG.start, true); player.playVideo(); } catch (x) { /* ignore */ } }
+          emit();
+        },
         onError: () => { failed = true; state = -1; emit(); }
       }
     });
