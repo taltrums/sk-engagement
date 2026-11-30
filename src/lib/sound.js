@@ -2,7 +2,9 @@
    a shehnai duo (lead + sur drone) in Raag Brindavani Sarang, the noon raag, over tanpura and a dholak keeping keharwa,
    plus temple bells, ghungroo and diya sounds. */
 
-let ac = null, out = null, music = null, sfx = null, drums = null, wet = null;
+import { TUNE } from '../config.js';
+
+let ac = null, out = null, music = null, sfx = null, drums = null, wet = null, tuneBus = null;
 let lead = null, sur = null, timer = 0, on = false;
 let segEvents = null, segStart = 0, segLen = 0, idx = 0, lastF = 0;
 const listeners = new Set();
@@ -236,7 +238,9 @@ function graph(c, dest) {
   const ld = voice(c, m, .25, 5400, 210);
   const sr = voice(c, m, .06, 2600, 110);
   sr.osc.frequency.value = hz(-12);
-  return { out: o, music: m, drums: d, sfx: fxb, lead: ld, sur: sr };
+  /* the couple's tune is already mixed and mastered: it only passes the limiter */
+  const tb = c.createGain(); tb.gain.value = 1; tb.connect(lim);
+  return { out: o, music: m, drums: d, sfx: fxb, lead: ld, sur: sr, tune: tb };
 }
 
 function ensure() {
@@ -251,7 +255,7 @@ function ensure() {
   }
   try {
     const n = graph(ac, ac.destination);
-    out = n.out; music = n.music; drums = n.drums; sfx = n.sfx; lead = n.lead; sur = n.sur;
+    out = n.out; music = n.music; drums = n.drums; sfx = n.sfx; lead = n.lead; sur = n.sur; tuneBus = n.tune;
     ac.onstatechange = emit;
     resume();
   } catch (e) { ac = null; }
@@ -275,9 +279,43 @@ function sched() {
   }
 }
 
-export function startMusic() {
-  if (!ensure()) { on = false; emit(); return; }
-  if (on) { emit(); return; }
+/* ---------- the couple's tune: a seamless loop played through web audio ----------
+   The file holds the 2-beat pickup, then 12 bars; after the first pass it loops the 12 bars. */
+let mode = 'idle', tuneState = 'idle', tuneBytes = null, tuneBuf = null, tuneSrc = null, tuneGain = null, tuneWait = 0;
+
+export function preloadTune() {
+  if (!TUNE || tuneState !== 'idle' || typeof fetch === 'undefined') return;
+  tuneState = 'loading';
+  fetch(`${import.meta.env.BASE_URL}${TUNE.file}`)
+    .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
+    .then(b => { tuneBytes = b; tuneState = 'ready'; if (on && mode === 'wait') beginTune(); })
+    .catch(() => { tuneState = 'failed'; if (on && mode === 'wait') beginShehnai(); });
+}
+
+function decodeTune() {
+  if (tuneBuf) return Promise.resolve(tuneBuf);
+  return new Promise((res, rej) => {
+    try { const p = ac.decodeAudioData(tuneBytes.slice(0), res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); }
+  }).then(b => { tuneBuf = b; return b; });
+}
+
+function beginTune() {
+  mode = 'tune'; clearTimeout(tuneWait);
+  decodeTune().then(buf => {
+    if (!on || mode !== 'tune') return;
+    const now = ac.currentTime;
+    tuneGain = ac.createGain();
+    tuneGain.gain.setValueAtTime(.0001, now); tuneGain.gain.exponentialRampToValueAtTime(.95, now + .2);
+    tuneGain.connect(tuneBus);
+    const src = ac.createBufferSource();
+    src.buffer = buf; src.loop = true; src.loopStart = TUNE.loopStart; src.loopEnd = TUNE.loopEnd;
+    src.connect(tuneGain); src.start(now + .02, 0);
+    tuneSrc = src; emit();
+  }).catch(() => { tuneState = 'failed'; if (on && mode === 'tune') beginShehnai(); });
+}
+
+function beginShehnai() {
+  mode = 'shehnai'; clearTimeout(tuneWait);
   if (!SEG) SEG = buildSegments();
   const now = ac.currentTime;
   [segEvents, segLen] = SEG.alaap; idx = 0; segStart = now + .35; lastF = 0;
@@ -285,22 +323,45 @@ export function startMusic() {
   sur.env.gain.cancelScheduledValues(now); sur.env.gain.setTargetAtTime(.85, now + .2, .9);
   music.gain.cancelScheduledValues(now); music.gain.setTargetAtTime(.7, now, .4);
   clearInterval(timer); timer = setInterval(sched, 90); sched();
-  on = true; emit();
+  emit();
+}
+
+export function startMusic() {
+  if (!ensure()) { on = false; emit(); return; }
+  if (on) { emit(); return; }
+  on = true;
+  if (TUNE && tuneState !== 'failed') {
+    if (tuneBytes) beginTune();
+    else {
+      /* still downloading: wait a little for the tune, then fall back to the shehnai */
+      mode = 'wait'; preloadTune();
+      clearTimeout(tuneWait); tuneWait = setTimeout(() => { if (on && mode === 'wait') beginShehnai(); }, 4000);
+    }
+  } else beginShehnai();
+  emit();
 }
 
 export function stopMusic() {
   if (!on) return;
-  on = false; clearInterval(timer);
+  on = false; clearInterval(timer); clearTimeout(tuneWait);
   if (ac) {
     const now = ac.currentTime;
     music.gain.cancelScheduledValues(now); music.gain.setTargetAtTime(0, now, .15);
     lead.env.gain.cancelScheduledValues(now); lead.env.gain.setTargetAtTime(0, now + .5, .05);
     sur.env.gain.cancelScheduledValues(now); sur.env.gain.setTargetAtTime(0, now + .5, .05);
+    if (tuneSrc) {
+      const g = tuneGain, s2 = tuneSrc;
+      g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(Math.max(g.gain.value, .0001), now); g.gain.exponentialRampToValueAtTime(.0001, now + .35);
+      try { s2.stop(now + .4); } catch (e) { /* ignore */ }
+      tuneSrc = null; tuneGain = null;
+    }
   }
+  mode = 'idle';
   if (silentEl) { try { silentEl.pause(); } catch (e) { /* ignore */ } }
   emit();
 }
 
+export const musicMode = () => mode;
 export const musicOn = () => playing();
 export const musicWanted = () => on;
 export const onMusic = f => { listeners.add(f); return () => listeners.delete(f); };
@@ -372,4 +433,7 @@ export async function renderOffline(secs = 20) {
   return [buf.getChannelData(0), buf.getChannelData(1)];
 }
 
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden && on) stopMusic(); });
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (document.hidden && on) stopMusic(); });
+  setTimeout(preloadTune, 800);
+}

@@ -17,13 +17,13 @@ Built with React, Vite and Motion, and deployed on Netlify.
 
 Auspicious symbols: Ganesha with ॥ श्री गणेशाय नमः ॥, ॥ शुभ सगाई ॥, a mangal kalash with swastik, diyas, temple bells, mango-leaf and marigold toran, lotus and Om.
 
-All music is synthesised in the browser: a shehnai duo (lead and sur) in Raag Brindavani Sarang, the noon raag, with tanpura and dholak in keharwa (`src/lib/sound.js`). It starts when the envelope is opened.
+Music: opening the envelope plays the tune from Gal Mitthi Mitthi (`public/music/gal-mitthi-mitthi-tune.wav`, supplied by the hosts): a 2-beat pickup, then 12 bars that loop seamlessly. If the file can't load, a shehnai duo synthesised in the browser plays instead (`src/lib/sound.js`).
 
 ## Editing
 
 - Event details, RSVP number and email, speech bubbles and the checklist: `src/config.js`
 - Photos: `public/img/karan.webp`, `public/img/sheifali.webp`; link preview image: `public/img/og-v2.jpg`
-- Music: `src/lib/sound.js` (the score is near the top) and `src/lib/player.js`
+- Music: `TUNE` in `src/config.js` (file and loop points); the shehnai fallback is in `src/lib/sound.js`
 - Symbols: `src/lib/symbols.jsx`
 
 ## Run and build

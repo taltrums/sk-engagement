@@ -10,6 +10,9 @@ export const EVENT = {
 /* Where RSVPs go: wa = WhatsApp number with country code, email = inbox that receives a copy (via FormSubmit) */
 export const RSVP = { wa: '919643033976', email: 'sheifali.d23@gmail.com', cc: '' };
 
+/* The music: the tune from Gal Mitthi Mitthi (pickup, then 12 bars that loop). Set to null to use the synthesised shehnai. */
+export const TUNE = { file: 'music/gal-mitthi-mitthi-tune.wav', loopStart: 0.943, loopEnd: 23.1132 };
+
 /* What the two figures say */
 export const LINES = {
   K: ["You're invited!", 'See you on the 12th!', 'Aana zaroor!'],
