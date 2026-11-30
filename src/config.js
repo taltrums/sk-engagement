@@ -16,19 +16,16 @@ export const TUNE = { file: 'music/gal-mitthi-mitthi.m4a', element: true };
 /* What the two figures say */
 export const LINES = {
   K: ["You're invited!", 'See you on the 12th!', 'Aana zaroor!'],
-  S: ['Aana zaroor!', "Don't forget to RSVP!", "You're invited!"]
+  S: ['Aana zaroor!', 'See you on the 12th!', "You're invited!"]
 };
 export const YAY = ['Yay!', 'Wheee!', 'Hehe!', 'Thank you!', 'Woohoo!'];
 
 export const QUESTS = [
   { id: 'open', t: 'Open the envelope', go: '#top', s: () => 'Tap the wax seal' },
-  { id: 'rsvp', t: 'Send your RSVP', go: '#rsvp', s: () => 'Tell them if you can come' },
   { id: 'dance', t: 'Make them both dance', go: '#top', s: st => `${st.danced.length} of 2 tapped` },
   { id: 'meet', t: 'Bring them together', go: '#top', s: () => 'Drag one of them to the other' },
   { id: 'diyas', t: 'Light the five diyas', go: '#diyas', s: st => `${st.lit.filter(Boolean).length} of 5 lit` },
   { id: 'scratch', t: 'Scratch to reveal the venue', go: '#where', s: () => 'The gold strip under the time' },
-  { id: 'rangoli', t: 'Draw a rangoli for them', go: '#rangoli', s: () => 'Swirl your finger on the floor' },
-  { id: 'pass', t: 'Make your guest pass', go: '#pass', s: () => 'Save it for your status' }
 ];
 
 export const img = name => `${import.meta.env.BASE_URL}img/${name}`;

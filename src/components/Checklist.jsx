@@ -41,7 +41,7 @@ export default function Checklist() {
         </motion.ol>
         <AnimatePresence mode="wait" initial={false}>
           <motion.p key={all ? 'a' : 'b'} className={`qprize${all ? ' won' : ''}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-            {all ? 'All done. Your guest pass now carries the gold Super Guest stamp.' : `Finish all ${QUESTS.length} to unlock a gold Super Guest stamp on your guest pass.`}
+            {all ? 'All done. See you on 12 December!' : `Finish all ${QUESTS.length} before the big day.`}
           </motion.p>
         </AnimatePresence>
       </motion.div>

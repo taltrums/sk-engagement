@@ -2,11 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import Envelope from './components/Envelope.jsx';
 import Stage from './components/Stage.jsx';
-import Rsvp from './components/Rsvp.jsx';
-import Rangoli from './components/Rangoli.jsx';
 import Checklist from './components/Checklist.jsx';
 import Countdown from './components/Countdown.jsx';
-import GuestPass from './components/GuestPass.jsx';
 import Footer from './components/Footer.jsx';
 import Fabs from './components/Fabs.jsx';
 import { SvgDefs } from './lib/symbols.jsx';
@@ -50,7 +47,7 @@ export default function App() {
     const n = QUESTS.filter(q => next.d[q.id]).length;
     if (n === QUESTS.length) {
       setTimeout(() => {
-        toast(`All ${QUESTS.length} done. You are officially a Super Guest!`);
+        toast(`All ${QUESTS.length} done. See you on 12 December!`);
         fx.confetti(window.innerWidth / 2, window.innerHeight * .75, 230, 1.6, 1.15);
         blessSfx();
         if (passRef.current && id !== 'pass') passRef.current();
@@ -106,11 +103,8 @@ export default function App() {
         <AnimatePresence>{intro && <Envelope key={`env${round}`} onOpened={opened} />}</AnimatePresence>
         <main inert={intro ? true : undefined}>
           <Stage key={round} go={!intro} />
-          <Rsvp />
-          <Rangoli />
           <Checklist />
           <Countdown />
-          <GuestPass />
           <Footer onAgain={again} />
         </main>
         {!intro && <Fabs />}
