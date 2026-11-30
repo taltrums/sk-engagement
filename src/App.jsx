@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import Envelope from './components/Envelope.jsx';
 import Stage from './components/Stage.jsx';
-import Song from './components/Song.jsx';
 import Rsvp from './components/Rsvp.jsx';
 import Rangoli from './components/Rangoli.jsx';
 import Checklist from './components/Checklist.jsx';
@@ -107,7 +106,6 @@ export default function App() {
         <AnimatePresence>{intro && <Envelope key={`env${round}`} onOpened={opened} />}</AnimatePresence>
         <main inert={intro ? true : undefined}>
           <Stage key={round} go={!intro} />
-          <Song />
           <Rsvp />
           <Rangoli />
           <Checklist />
