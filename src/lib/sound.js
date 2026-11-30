@@ -6,7 +6,36 @@ let ac = null, out = null, music = null, sfx = null, drums = null, wet = null;
 let lead = null, sur = null, timer = 0, on = false;
 let segEvents = null, segStart = 0, segLen = 0, idx = 0, lastF = 0;
 const listeners = new Set();
-const emit = () => listeners.forEach(f => f(on));
+const playing = () => on && !!ac && ac.state === 'running';
+const emit = () => listeners.forEach(f => f(playing()));
+
+/* iPhones mute web audio when the ring/silent switch is on. Ask for the "playback" audio session
+   (Safari 17+), or on older iOS keep a silent <audio> loop running, which does the same thing. */
+const isIOS = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+let silentEl = null;
+function silentWav() {
+  const n = 4000, b = new Uint8Array(44 + n), dv = new DataView(b.buffer);
+  const w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+  w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true);
+  dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true);
+  b.fill(128, 44);
+  let str = ''; for (let i = 0; i < b.length; i++) str += String.fromCharCode(b[i]);
+  return 'data:audio/wav;base64,' + btoa(str);
+}
+function unlockSession() {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* not offered */ }
+  if (isIOS && !(navigator.audioSession)) {
+    try {
+      if (!silentEl) { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); }
+      if (silentEl.paused) { const p = silentEl.play(); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) { /* ignore */ }
+  }
+}
+function resume() {
+  if (!ac) return;
+  try { const r = ac.resume(); if (r && r.then) r.then(emit, () => {}); } catch (e) { /* ignore */ }
+}
 
 const SA = 293.66; // Sa = D4
 const hz = s => SA * 2 ** (s / 12);
@@ -132,7 +161,7 @@ function bass(c, t, v, up, dest) {
   o.type = 'sine';
   if (up) { o.frequency.setValueAtTime(76, t); o.frequency.linearRampToValueAtTime(104, t + .24); }
   else { o.frequency.setValueAtTime(155, t); o.frequency.exponentialRampToValueAtTime(70, t + .12); }
-  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.9 * v, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + (up ? .55 : .34));
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.7 * v, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + (up ? .55 : .34));
   o.connect(g); g.connect(dest); o.start(t); o.stop(t + .6);
   noiseHit(c, t, 900, .1 * v, .025, 'lowpass', dest);
 }
@@ -191,32 +220,49 @@ function fire(c, e, t, nodes) {
 function graph(c, dest) {
   reedWave = makeReed(c);
   noiseBuf = makeNoise(c);
+  /* glue compressor, make-up gain and a limiter, so it is full and loud on a phone speaker without clipping */
+  const lim = c.createDynamicsCompressor();
+  lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .12;
+  lim.connect(dest);
+  const make = c.createGain(); make.gain.value = 1.7; make.connect(lim);
   const comp = c.createDynamicsCompressor();
-  comp.threshold.value = -16; comp.ratio.value = 3.5; comp.attack.value = .006; comp.release.value = .25;
-  comp.connect(dest);
-  const o = c.createGain(); o.gain.value = .9; o.connect(comp);
+  comp.threshold.value = -20; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = .005; comp.release.value = .22;
+  comp.connect(make);
+  const o = c.createGain(); o.gain.value = 1; o.connect(comp);
   const rv = c.createConvolver(); rv.buffer = impulse(c, 2.4, 2.6);
   const rvg = c.createGain(); rvg.gain.value = .3; rv.connect(rvg); rvg.connect(o);
   const m = c.createGain(); m.gain.value = 0; m.connect(o); m.connect(rv);
   const d = c.createGain(); d.gain.value = .55; d.connect(m);
   const fxb = c.createGain(); fxb.gain.value = .85; fxb.connect(o); fxb.connect(rv);
-  const ld = voice(c, m, .2, 5400, 210);
+  const ld = voice(c, m, .25, 5400, 210);
   const sr = voice(c, m, .06, 2600, 110);
   sr.osc.frequency.value = hz(-12);
   return { out: o, music: m, drums: d, sfx: fxb, lead: ld, sur: sr };
 }
 
 function ensure() {
-  if (ac) { if (ac.state === 'suspended') { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } return ac; }
+  unlockSession();
+  if (ac) { if (ac.state !== 'running') resume(); return ac; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
   try {
-    ac = new AC();
+    ac = new AC({ latencyHint: 'playback' });
+  } catch (e) {
+    try { ac = new AC(); } catch (x) { ac = null; return null; }
+  }
+  try {
     const n = graph(ac, ac.destination);
     out = n.out; music = n.music; drums = n.drums; sfx = n.sfx; lead = n.lead; sur = n.sur;
-    const r = ac.resume(); if (r && r.catch) r.catch(() => {});
+    ac.onstatechange = emit;
+    resume();
   } catch (e) { ac = null; }
   return ac;
+}
+
+/* if the phone suspended or interrupted the sound, the next tap anywhere brings it back */
+if (typeof document !== 'undefined') {
+  const kick = () => { if (on && ac && ac.state !== 'running') { unlockSession(); resume(); } };
+  ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, kick, { capture: true, passive: true }));
 }
 
 function sched() {
@@ -232,13 +278,13 @@ function sched() {
 
 export function startMusic() {
   if (!ensure()) { on = false; emit(); return; }
-  if (on) return;
+  if (on) { emit(); return; }
   if (!SEG) SEG = buildSegments();
   const now = ac.currentTime;
   [segEvents, segLen] = SEG.alaap; idx = 0; segStart = now + .35; lastF = 0;
   lead.env.gain.cancelScheduledValues(now); lead.env.gain.setValueAtTime(0, now);
   sur.env.gain.cancelScheduledValues(now); sur.env.gain.setTargetAtTime(.85, now + .2, .9);
-  music.gain.cancelScheduledValues(now); music.gain.setTargetAtTime(.62, now, .4);
+  music.gain.cancelScheduledValues(now); music.gain.setTargetAtTime(.7, now, .4);
   clearInterval(timer); timer = setInterval(sched, 90); sched();
   on = true; emit();
 }
@@ -252,10 +298,12 @@ export function stopMusic() {
     lead.env.gain.cancelScheduledValues(now); lead.env.gain.setTargetAtTime(0, now + .5, .05);
     sur.env.gain.cancelScheduledValues(now); sur.env.gain.setTargetAtTime(0, now + .5, .05);
   }
+  if (silentEl) { try { silentEl.pause(); } catch (e) { /* ignore */ } }
   emit();
 }
 
-export const musicOn = () => on;
+export const musicOn = () => playing();
+export const musicWanted = () => on;
 export const onMusic = f => { listeners.add(f); return () => listeners.delete(f); };
 
 /* ---------- sound effects ---------- */
@@ -272,7 +320,7 @@ function bellAt(c, t, base, gain, dest) {
 
 export function ringBell(pitch = 1) {
   if (!ensure()) return;
-  bellAt(ac, ac.currentTime + .01, 640 * pitch, .16, sfx);
+  bellAt(ac, ac.currentTime + .01, 640 * pitch, .2, sfx);
 }
 
 export function jingle() {
@@ -310,7 +358,7 @@ export async function renderOffline(secs = 20) {
   const c = new OfflineAudioContext(2, Math.ceil(44100 * secs), 44100);
   const n = graph(c, c.destination);
   const seg = buildSegments();
-  n.music.gain.setValueAtTime(.62, 0); n.sur.env.gain.setTargetAtTime(.85, .2, .9);
+  n.music.gain.setValueAtTime(.7, 0); n.sur.env.gain.setTargetAtTime(.85, .2, .9);
   let start = .35;
   lastF = 0;
   const runs = [seg.alaap];
