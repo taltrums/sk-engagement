@@ -17,13 +17,13 @@ Built with React, Vite and Motion, and deployed on Netlify.
 
 Auspicious symbols: Ganesha with ॥ श्री गणेशाय नमः ॥, ॥ शुभ सगाई ॥, a mangal kalash with swastik, diyas, temple bells, mango-leaf and marigold toran, lotus and Om.
 
-All music is synthesised in the browser: a shehnai duo (lead and sur) in Raag Brindavani Sarang, the noon raag, with tanpura and dholak in keharwa. No recordings are used.
+Music: opening the envelope plays the couple's song, Gal Mitthi Mitthi (Aisha; Amit Trivedi and Javed Akhtar), from the official video through YouTube's own embedded player in the "Our song" card (`src/lib/song.js`). If a phone won't start YouTube on its own, or YouTube can't load, a shehnai duo synthesised in the browser plays instead: lead and sur in Raag Brindavani Sarang, the noon raag, with tanpura and dholak in keharwa (`src/lib/sound.js`). One music button controls whichever is playing.
 
 ## Editing
 
 - Event details, RSVP number and email, speech bubbles and the checklist: `src/config.js`
 - Photos: `public/img/karan.webp`, `public/img/sheifali.webp`; link preview image: `public/img/og-v2.jpg`
-- Music: `src/lib/sound.js` (the score is near the top)
+- Song: `src/lib/song.js` (YouTube video id); shehnai: `src/lib/sound.js` (the score is near the top)
 - Symbols: `src/lib/symbols.jsx`
 
 ## Run and build

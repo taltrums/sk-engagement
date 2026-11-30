@@ -175,6 +175,17 @@ i.amp{font:italic 500 .62em/1 "Cormorant Garamond",Georgia,serif;color:var(--gol
 .pin{animation:pin 2.4s ease-in-out infinite}
 @keyframes pin{0%,60%,100%{transform:translateY(0)}70%{transform:translateY(-4px)}80%{transform:translateY(0)}88%{transform:translateY(-2px)}}
 
+/* our song */
+.song{background:var(--blush)}
+.songbox{display:grid;justify-items:center;max-width:620px;margin:0 auto;text-align:center}
+.songbox h2{color:var(--wine)}
+.songbox .lede{margin-inline:auto}
+.yt{position:relative;width:100%;margin-top:20px;aspect-ratio:16/9;min-height:200px;border-radius:14px;overflow:hidden;background:var(--wine2);box-shadow:0 0 0 1.5px var(--gold),0 0 0 6px var(--blush),0 0 0 7px rgba(168,121,47,.45),0 26px 46px -24px rgba(62,13,32,.6);transition:box-shadow .4s}
+.yt.on{box-shadow:0 0 0 1.5px var(--gold),0 0 0 6px var(--blush),0 0 0 7px rgba(168,121,47,.45),0 0 40px rgba(227,170,80,.55)}
+.ytframe,.ytframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytwait{position:absolute;inset:0;display:grid;place-items:center;font:500 14px Jost,system-ui,sans-serif;color:#efd3cc;pointer-events:none}
+.songnote{margin-top:12px;font:500 14px/1.4 Jost,system-ui,sans-serif;color:var(--soft)}
+
 /* RSVP */
 .rsvp{background:var(--blush2)}
 .rcard{width:min(100%,480px);margin:0 auto;perspective:1600px}

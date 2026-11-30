@@ -3,7 +3,8 @@ import { motion, useMotionValue, useSpring } from 'motion/react';
 import { Ganesha, Mandala } from '../lib/symbols.jsx';
 import { fx } from '../lib/fx.js';
 import { petals } from '../lib/petals.js';
-import { startMusic, ringBell } from '../lib/sound.js';
+import { ringBell } from '../lib/sound.js';
+import { playAll } from '../lib/player.js';
 import { useGame } from '../game.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -26,8 +27,8 @@ export default function Envelope({ onOpened }) {
   const open = () => {
     if (opening) return;
     setOpening(true); rx.set(0); ry.set(0);
-    startMusic();
     ringBell(1);
+    playAll();
     setTimeout(() => ringBell(1.26), 260);
     const r = sealRef.current.getBoundingClientRect();
     fx.sparks(r.left + r.width / 2, r.top + r.height / 2, 90);
